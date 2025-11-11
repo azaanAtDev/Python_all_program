@@ -1,0 +1,208 @@
+<!--
+    Simple Shop Website (single-file)
+    Instructions:
+    1. Save this file as index.html
+    2. Open index.html in your browser to view the shop
+    3. No backend: checkout is simulated. To collect real orders, connect to a server or use a form service.
+    4. You can edit the `products` array in the <script> to add/remove items.
+    -->
+    
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>My Shop — Simple Demo</title>
+      <style>
+        :root{--accent:#2563eb;--muted:#6b7280;--card:#ffffff;--bg:#f3f4f6}
+        *{box-sizing:border-box}
+        body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial; margin:0; background:var(--bg); color:#111}
+        header{background:white;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+        .brand{display:flex;gap:12px;align-items:center}
+        .logo{height:40px;width:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+        .search{flex:1;margin:0 20px}
+        .search input{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb}
+        .cart-btn{background:transparent;border:1px solid #e5e7eb;padding:8px 12px;border-radius:8px;cursor:pointer}
+        main{max-width:1100px;margin:28px auto;padding:0 20px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+        .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(15,23,42,.06);display:flex;flex-direction:column}
+        .thumb{height:140px;border-radius:8px;background:#efefef;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--muted);margin-bottom:10px}
+        .title{font-weight:600;margin-bottom:6px}
+        .price{color:var(--accent);font-weight:700;margin-bottom:8px}
+        .actions{margin-top:auto;display:flex;gap:8px}
+        .btn{background:var(--accent);color:white;padding:8px 10px;border-radius:8px;border:none;cursor:pointer}
+        .btn.secondary{background:#fff;border:1px solid #e5e7eb;color:#111}
+        .badge{background:#ef4444;color:white;padding:4px 8px;border-radius:999px;font-size:12px}
+        footer{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+    
+        /* Cart drawer */
+        .drawer{position:fixed;right:0;top:0;height:100vh;width:360px;background:white;box-shadow:-8px 0 24px rgba(2,6,23,.2);transform:translateX(110%);transition:transform .28s;z-index:50;padding:18px;display:flex;flex-direction:column}
+        .drawer.open{transform:none}
+        .cart-list{flex:1;overflow:auto;margin-top:12px}
+        .cart-item{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed #f3f4f6}
+        .cart-summary{padding-top:12px}
+        .checkout{background:linear-gradient(90deg,var(--accent),#06b6d4);border:none;color:white;padding:12px;border-radius:8px;width:100%;cursor:pointer}
+    
+        /* Responsive */
+        @media (max-width:560px){header{padding:10px} .search{display:none} .drawer{width:100vw}}
+      </style>
+    </head>
+    <body>
+      <header>
+        <div class="brand">
+          <div class="logo">S</div>
+          <div>
+            <div style="font-weight:700">My Shop</div>
+            <div style="font-size:12px;color:var(--muted)">Simple demo store</div>
+          </div>
+        </div>
+    
+        <div class="search"><input id="search" placeholder="Search products..."></div>
+    
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="cart-btn" id="openCart">Cart (<span id="cartCount">0</span>)</button>
+        </div>
+      </header>
+    
+      <main>
+        <section>
+          <h2 style="margin:8px 0 16px">Products</h2>
+          <div class="grid" id="productGrid"></div>
+        </section>
+      </main>
+    
+      <!-- Cart drawer -->
+      <aside class="drawer" id="cartDrawer">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Shopping Cart</h3>
+          <div>
+            <button class="btn secondary" id="closeCart">Close</button>
+          </div>
+        </div>
+    
+        <div class="cart-list" id="cartList"></div>
+    
+        <div class="cart-summary">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong>Total:</strong><strong id="cartTotal">$0.00</strong></div>
+          <button class="checkout" id="checkoutBtn">Checkout (Simulate)</button>
+        </div>
+      </aside>
+    
+      <footer>
+        Built with ❤️ • Open-source demo • Save as <code>index.html</code> and open in browser
+      </footer>
+    
+      <script>
+        // Sample products (edit to your shop's items)
+        const products = [
+          {id:1, name:'Classic T-Shirt', price:19.99, desc:'100% cotton, comfortable.'},
+          {id:2, name:'Sneakers', price:49.99, desc:'Comfortable sports shoes.'},
+          {id:3, name:'Leather Wallet', price:29.99, desc:'Slim bi-fold wallet.'},
+          {id:4, name:'Coffee Mug', price:9.99, desc:'Ceramic, 300ml.'},
+          {id:5, name:'Backpack', price:59.99, desc:'Durable with laptop pocket.'}
+        ];
+    
+        // In-memory cart
+        const cart = [];
+    
+        function $(id){return document.getElementById(id)}
+    
+        // Render products to grid
+        function renderProducts(list){
+          const grid = $('productGrid');
+          grid.innerHTML = '';
+          list.forEach(p => {
+            const card = document.createElement('div'); card.className='card';
+            card.innerHTML = `
+              <div class="thumb">${p.name}</div>
+              <div class="title">${p.name}</div>
+              <div class="price">$${p.price.toFixed(2)}</div>
+              <div style="color:var(--muted);font-size:13px;margin-bottom:10px">${p.desc}</div>
+              <div class="actions">
+                <button class="btn" data-id="${p.id}">Add to Cart</button>
+                <button class="btn secondary" data-id-view="${p.id}">View</button>
+              </div>`;
+            grid.appendChild(card);
+          });
+        }
+    
+        // Add to cart
+        function addToCart(productId){
+          const prod = products.find(p=>p.id===productId);
+          const existing = cart.find(c=>c.id===productId);
+          if(existing){ existing.qty += 1; }
+          else{ cart.push({id:prod.id, name:prod.name, price:prod.price, qty:1}); }
+          updateCartUI();
+        }
+    
+        // Remove from cart
+        function removeFromCart(productId){
+          const idx = cart.findIndex(c=>c.id===productId);
+          if(idx>-1){ cart.splice(idx,1); }
+          updateCartUI();
+        }
+    
+        // Update cart UI
+        function updateCartUI(){
+          $('cartCount').textContent = cart.reduce((s,c)=>s+c.qty,0);
+          const list = $('cartList'); list.innerHTML='';
+          let total = 0;
+          cart.forEach(item=>{
+            total += item.price * item.qty;
+            const div = document.createElement('div'); div.className='cart-item';
+            div.innerHTML = `<div style="flex:1"><strong>${item.name}</strong><div style="font-size:13px;color:var(--muted)">Qty: ${item.qty} • $${item.price.toFixed(2)}</div></div><div><button class='btn secondary' data-remove='${item.id}'>Remove</button></div>`;
+            list.appendChild(div);
+          });
+          $('cartTotal').textContent = `$${total.toFixed(2)}`;
+        }
+    
+        // Simple product view alert
+        function viewProduct(id){
+          const p = products.find(x=>x.id===id);
+          alert(p.name + "\n\n" + p.desc + "\nPrice: $" + p.price.toFixed(2));
+        }
+    
+        // Setup event listeners
+        document.addEventListener('click', (e)=>{
+          if(e.target.matches('[data-id]')){
+            const id = parseInt(e.target.getAttribute('data-id'));
+            addToCart(id);
+          }
+          if(e.target.matches('[data-id-view]')){
+            const id = parseInt(e.target.getAttribute('data-id-view'));
+            viewProduct(id);
+          }
+          if(e.target.matches('[data-remove]')){
+            const id = parseInt(e.target.getAttribute('data-remove'));
+            removeFromCart(id);
+          }
+        });
+    
+        // Search
+        $('search').addEventListener('input', (ev)=>{
+          const q = ev.target.value.trim().toLowerCase();
+          if(!q) renderProducts(products);
+          else renderProducts(products.filter(p=>p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
+        });
+    
+        // Cart drawer open/close
+        $('openCart').addEventListener('click', ()=> $('cartDrawer').classList.add('open'));
+        $('closeCart').addEventListener('click', ()=> $('cartDrawer').classList.remove('open'));
+    
+        // Checkout simulation
+        $('checkoutBtn').addEventListener('click', ()=>{
+          if(cart.length===0){ alert('Your cart is empty!'); return; }
+          const total = cart.reduce((s,c)=>s+c.qty*c.price,0).toFixed(2);
+          const name = prompt('Enter your name to confirm order (simulation):');
+          if(!name){ alert('Order cancelled'); return; }
+          alert('Thank you, '+name+'!\nYour order total: $'+total+' (simulation)');
+          // clear cart
+          cart.length = 0; updateCartUI(); $('cartDrawer').classList.remove('open');
+        });
+    
+        // initial render
+        renderProducts(products);
+        updateCartUI();
+      </script>
+    </body>
+    </html>

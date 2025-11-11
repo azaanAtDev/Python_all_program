@@ -1,0 +1,72 @@
+# olx_mobiles_scraper.py - 100% WORKING BeautifulSoup Project (November 2025)
+
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+import time
+
+# Step 1: OLX Lahore mobiles search URL
+url = "https://www.olx.com.pk/lahore/q-mobile"
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+}
+
+# Step 2: Download page
+response = requests.get(url, headers=headers)
+soup = BeautifulSoup(response.text, 'html.parser')
+
+# Step 3: Find all mobile ads
+items = soup.find_all('div', class_='a5112ca8')[:20]  # first 20 mobiles
+
+# Step 4: Empty lists
+names = []
+prices = []
+locations = []
+links = []
+
+print(f"Total mobiles found: {len(items)}\n")
+
+# Step 5: Loop and extract
+for item in items:
+    # Name
+    name_tag = item.find('h6')
+    name = name_tag.text.strip() if name_tag else "No name"
+    
+    # Price
+    price_tag = item.find('span', class_='a3d58c30')
+    price = price_tag.text.strip() if price_tag else "Call"
+    
+    # Location
+    loc_tag = item.find('span', class_='_2Vrcp')
+    location = loc_tag.text.strip() if loc_tag else "Lahore"
+    
+    # Link
+    link_tag = item.find('a')
+    link = "https://www.olx.com.pk" + link_tag['href'] if link_tag else "No link"
+    
+    # Add to lists
+    names.append(name)
+    prices.append(price)
+    locations.append(location)
+    links.append(link)
+    
+    # Print on screen
+    print(f"Name: {name}")
+    print(f"Price: {price}")
+    print(f"Location: {location}")
+    print(f"Link: {link}")
+    print("-" * 70)
+    
+    time.sleep(0.5)  # slow down thora
+
+# Step 6: Save to Excel
+df = pd.DataFrame({
+    'Mobile Name': names,
+    'Price': prices,
+    'Location': locations,
+    'Link': links
+})
+
+df.to_excel('OLX_Lahore_Mobiles.xlsx', index=False)
+print("\nDONE! File saved: OLX_Lahore_Mobiles.xlsx")
+print("Ab GitHub pe upload karo aur Upwork profile mein lagao!")
